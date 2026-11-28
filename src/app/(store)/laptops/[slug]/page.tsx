@@ -10,12 +10,15 @@ import {modelReference} from '@/lib/model-specs';
 import {relatedProducts} from '@/lib/related';
 import {manufacturerDetails} from '@/lib/manufacturer-details';
 import {productSpecs} from '@/lib/product-specs';
+import {productDescription,productPath,siteName} from '@/lib/seo';
 
 // Render per request while sharing only the public catalogue data cache.
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
  const {slug}=await params;const {products,error}=await catalog();if(error)return {title:'Product temporarily unavailable'};const p=products.find(x=>x.slug===slug);
- return p?{title:p.title,description:p.description,openGraph:{title:p.title,description:p.description,...(p.image_url?{images:[p.image_url]}:{})}}:{title:'Product not found'};
+ if(!p)return {title:'Product not found',robots:{index:false,follow:false}};
+ const description=productDescription(p),url=productPath(p.slug);
+ return {title:p.title,description,alternates:{canonical:url},openGraph:{type:'website',siteName,title:`${p.title} | NextGen Laptops`,description,url,images:[p.image_url||'/brand/nextgen-logo.webp']}};
 }
 export default async function ProductPage({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const {products,categories,error}=await catalog();if(error)throw new Error('Catalog temporarily unavailable');const p=products.find(x=>x.slug===slug);if(!p)notFound();
