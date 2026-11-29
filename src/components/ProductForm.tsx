@@ -5,6 +5,7 @@ import type {Category,Product} from '@/lib/inventory';
 import {initialProductFormState,type ProductValues,type ProductField} from '@/lib/product-validation';
 import {saveProduct} from '@/app/admin/actions';
 import DeleteProduct from './DeleteProduct';
+import {productSlugBase} from '@/lib/product-slug';
 
 function initialValues(p?:Product):ProductValues{return {
  title:p?.title??'',slug:p?.slug??'',category_id:p?.category_id??'',brand:p?.brand??'',cpu:p?.cpu??'',ram_gb:p?.ram_gb?.toString()??'',storage_gb:p?.storage_gb?.toString()??'',price_pkr:p?.price_pkr?.toString()??'',discount_price_pkr:p?.discount_price_pkr?.toString()??'',quantity:p?.quantity?.toString()??'0',stock_status:p?.stock_status==='unconfirmed'?'unconfirmed':'automatic',condition:p?.condition??'',description:p?.description??'',image_url:p?.image_url??'',image_source:p?.image_source??'',is_published:p?.is_published??false,is_featured:p?.is_featured??false
@@ -24,7 +25,7 @@ export default function ProductForm({product:p,categories}:{product?:Product,cat
   <input type="hidden" name="id" value={p?.id||''}/>{p&&<input type="hidden" name="revision" value={p.revision||''}/>}
   {state.message&&<div className="form-error wide" role="alert">{state.message}</div>}
   {input('title','Product title')}
-  <label>URL slug <small>{p?'Existing URL; changing it can break old links.':'Optional: leave blank to create a unique URL automatically.'}</small><input name="slug" value={values.slug} onChange={event=>set('slug',event.target.value)} {...attrs('slug')}/>{fieldError('slug')}</label>
+  <label>URL slug <small>{p?'Existing URL stays unchanged when specifications change. Changing it can break old links.':'Optional: leave blank to generate a unique URL from the current title and specifications.'}</small><input name="slug" value={values.slug} onChange={event=>set('slug',event.target.value)} {...attrs('slug')}/>{!p&&!values.slug&&<small>Automatic URL preview: /laptops/{productSlugBase(values.title,values.cpu,values.ram_gb,values.storage_gb)}-… (unique suffix added when saved)</small>}{fieldError('slug')}</label>
   <label>Category<select name="category_id" value={values.category_id} onChange={event=>set('category_id',event.target.value)} {...attrs('category_id')}><option value="">Select a category</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>{fieldError('category_id')}{!categories.length&&<small>Create a category before adding a product.</small>}</label>
   <p className="wide">Brand, processor, RAM, storage, condition and description are optional. Leave any that do not apply blank; they will not appear in the product details.</p>
   {input('brand','Brand')}{input('cpu','Processor')}{input('ram_gb','RAM (GB)','number')}{input('storage_gb','Storage (GB)','number')}{input('price_pkr','Price (PKR)','number')}{input('discount_price_pkr','Discount price (PKR)','number')}{input('quantity','Quantity','number')}

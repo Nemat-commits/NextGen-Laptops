@@ -304,3 +304,24 @@ a.social-item:hover{border-color:#49a9d6;color:#006fa9}
 .admin-visibility-controls button:disabled{opacity:.6;cursor:wait}
 .admin-visibility-controls [role=alert]{color:#a33327}
 @media(max-width:680px){.admin-list>.admin-product-row{align-items:stretch;flex-direction:column;gap:12px}.admin-product-edit{min-width:0;width:100%}}
+
+/* Useful local shop information, available to visitors and search engines. */
+.local-store-intro{padding:0 0 64px;max-width:1320px}
+.local-store-intro h2{font-size:clamp(28px,3vw,38px);line-height:1.18;letter-spacing:-.035em;margin:12px 0 18px}
+.local-store-intro p{max-width:780px;color:#536476;line-height:1.75;margin:0 0 12px}
+.local-store-links{display:flex;gap:24px;flex-wrap:wrap;margin-top:22px}
+@media(max-width:680px){.local-store-intro{padding-bottom:48px}.local-store-links{gap:12px 22px}}
+
+/* One desktop navigation bar, with a catalogue-driven brand menu. */
+.nav-item{display:flex;align-items:center;gap:clamp(12px,1.4vw,22px)}
+.brand-menu{position:relative}
+.brand-menu-toggle{display:flex;align-items:center;gap:5px;padding:8px 0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit}
+.brand-menu-toggle:hover,.brand-menu-toggle[aria-expanded="true"]{color:#087dc5}
+.brand-menu-list{position:absolute;z-index:30;top:100%;left:-14px;min-width:180px;max-height:60vh;overflow:auto;padding:7px;background:#fff;border:1px solid #dce7ef;border-radius:8px;box-shadow:0 12px 25px #102e4d1c}
+.nav .brand-menu-list a{display:block;padding:9px 12px;border-radius:5px;white-space:normal}
+.nav .brand-menu-list a:hover{background:#edf6fb}
+.nav .brand-menu-list a:after{display:none}
+@media(max-width:680px){
+ .brand-menu--mobile .brand-menu-toggle{width:100%;justify-content:space-between;padding:12px 10px;border-radius:5px;color:#273b51;font-size:14px;font-weight:600}
+ .brand-menu--mobile .brand-menu-list{position:static;max-height:none;box-shadow:none;border:0;padding:0 0 4px 14px}
+}

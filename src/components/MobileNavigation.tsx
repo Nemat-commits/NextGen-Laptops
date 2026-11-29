@@ -4,8 +4,9 @@ import {Menu,X} from 'lucide-react';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import {mainNavigation} from '@/lib/navigation';
+import BrandMenu from './BrandMenu';
 
-export default function MobileNavigation(){
+export default function MobileNavigation({brands}:{brands:string[]}){
  const [open,setOpen]=useState(false);
  const button=useRef<HTMLButtonElement>(null), container=useRef<HTMLDivElement>(null);
  const pathname=usePathname();
@@ -23,7 +24,7 @@ export default function MobileNavigation(){
  return <div className="mobile-navigation" ref={container}>
   <button className="mobile-menu" ref={button} type="button" aria-label={open?'Close navigation menu':'Open navigation menu'} aria-expanded={open} aria-controls="mobile-navigation-links" onClick={()=>setOpen(value=>!value)}>{open?<X size={23}/>:<Menu size={23}/>}</button>
   <nav id="mobile-navigation-links" className="mobile-nav-panel" aria-label="Mobile navigation" hidden={!open}>
-   {mainNavigation.map(item=><Link href={item.href} key={item.href} onClick={()=>setOpen(false)}>{item.label}</Link>)}
+   {mainNavigation.map(item=><div key={item.href}><Link href={item.href} onClick={()=>setOpen(false)}>{item.label}</Link>{item.href==='/shop'&&<BrandMenu brands={brands} mobile onNavigate={()=>setOpen(false)}/>}</div>)}
   </nav>
  </div>;
 }

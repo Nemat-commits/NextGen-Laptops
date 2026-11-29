@@ -1,0 +1,16 @@
+// Read-only production SEO checks. No credentials, writes or external navigation.
+const https=require('node:https');
+const assert=require('node:assert/strict');
+const base='https://www.nextgenlaptopsatd.com';
+function get(path){return new Promise((resolve,reject)=>{
+ const req=https.get(base+path,{headers:{'User-Agent':'Googlebot/2.1 (+http://www.google.com/bot.html)'},timeout:20000},res=>{let text='';res.setEncoding('utf8');res.on('data',chunk=>{text+=chunk;if(text.length>5_000_000)req.destroy(new Error('Response too large'))});res.on('end',()=>resolve({status:res.statusCode,text}));});
+ req.on('error',reject);req.on('timeout',()=>req.destroy(new Error('Request timed out')));
+})}
+(async()=>{
+ const home=await get('/');assert.equal(home.status,200);assert.match(home.text,/<title>NextGen Laptops Abbottabad/);assert.match(home.text,/rel="canonical" href="https:\/\/www\.nextgenlaptopsatd\.com\/?"/);assert.match(home.text,/application\/ld\+json/);assert.match(home.text,/"@type":"Organization"/);
+ const robots=await get('/robots.txt');assert.equal(robots.status,200);assert.match(robots.text,/Sitemap: https:\/\/www\.nextgenlaptopsatd\.com\/sitemap\.xml/);
+ const map=await get('/sitemap.xml');assert.equal(map.status,200);assert.match(map.text,/<urlset\b/);const links=[...map.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);const products=links.filter(x=>x.startsWith(base+'/laptops/'));assert.ok(links.includes(base+'/shop'));assert.ok(links.includes(base+'/about'));assert.ok(products.length>0);assert.ok(links.every(x=>x.startsWith(base+'/')));assert.ok(!links.some(x=>x.includes('/admin')));
+ for(const url of products.slice(0,3)){const item=await get(new URL(url).pathname);assert.equal(item.status,200,`product ${url}`);assert.ok(item.text.includes(`rel="canonical" href="${url}"`),`canonical ${url}`);assert.match(item.text,/name="description" content="[^"]+/)}
+ const admin=await get('/admin/login');assert.equal(admin.status,200);assert.match(admin.text,/name="robots" content="noindex, nofollow"/);
+ console.log(`::notice title=Live SEO checks passed::Homepage metadata and organization data, robots, sitemap with ${products.length} product URLs, 3 sample product canonicals and admin noindex passed. No live data changed.`);
+})().catch(e=>{console.error('::error title=Live SEO check failed::'+String(e.stack||e).replace(/\r?\n/g,' '));process.exitCode=1});
