@@ -6,8 +6,8 @@ const validTokens=new Set([jwt]),refreshTokens=new Set(['mock-refresh']);let ref
 const isAuthenticated=req=>validTokens.has((req.headers.authorization||'').replace(/^Bearer /,''));
 let publicCounts={products:0,categories:0};let lastPublicAuth=null,catalogDelayMs=0;
 let adminCounts={auth:0,permission:0,products:0,categories:0},adminDelayMs=0,adminAllowed=true,adminReads=[],adminFailure='';
-let categories=[{id:'laptops',name:'Laptops',slug:'laptops'}],products=[];const objects=new Set();let catalogFailure=false,slugCollisionOnce=false;
-http.createServer(async(req,res)=>{const url=new URL(req.url,'http://localhost');let data='';for await(const chunk of req)data+=chunk;let body;try{body=JSON.parse(data||'{}')}catch{body={}};const send=(code,obj,extra={})=>{res.writeHead(code,{'Content-Type':'application/json',...extra});res.end(req.method==='HEAD'?'':JSON.stringify(obj))};
+let categories=[{id:'laptops',name:'Laptops',slug:'laptops'}],products=[];const objects=new Set();let catalogFailure=false,slugCollisionOnce=false,lastStorageUpload=null,storageFailure=false;
+http.createServer(async(req,res)=>{const url=new URL(req.url,'http://localhost');const chunks=[];for await(const chunk of req)chunks.push(chunk);const bytes=Buffer.concat(chunks);const data=bytes.toString();let body;try{body=JSON.parse(data||'{}')}catch{body={}};const send=(code,obj,extra={})=>{res.writeHead(code,{'Content-Type':'application/json',...extra});res.end(req.method==='HEAD'?'':JSON.stringify(obj))};
 if(url.pathname==='/auth/v1/token'&&req.method==='POST'){
  if(url.searchParams.get('grant_type')==='refresh_token'){
   refreshCount++;if(!refreshTokens.delete(body.refresh_token))return send(400,{code:'refresh_token_not_found',msg:'Invalid refresh token'});
@@ -29,7 +29,9 @@ if(url.pathname==='/_qa/reset-catalog-counts'&&req.method==='POST'){publicCounts
 if(url.pathname==='/_qa/slug-collision'&&req.method==='POST'){slugCollisionOnce=true;return send(200,{ok:true})}
 if(url.pathname==='/_qa/catalog-failure'&&req.method==='POST'){catalogFailure=body.enabled;return send(200,{ok:true})}
 if(url.pathname==='/_qa/storage-count')return send(200,{count:objects.size});
-if(url.pathname.startsWith('/storage/v1/object/product-images/')&&req.method==='POST'){const path=url.pathname.split('/').pop();objects.add(path);return send(200,{Key:'product-images/'+path})}
+if(url.pathname==='/_qa/last-storage-upload')return send(200,lastStorageUpload);
+if(url.pathname==='/_qa/storage-failure'&&req.method==='POST'){storageFailure=!!body.enabled;return send(200,{ok:true})}
+if(url.pathname.startsWith('/storage/v1/object/product-images/')&&req.method==='POST'){if(storageFailure)return send(503,{message:'simulated storage failure'});const path=url.pathname.split('/').pop();objects.add(path);let fileBytes=bytes,type=req.headers['content-type'];if(type?.startsWith('multipart/form-data')){const form=await new Request(url,{method:'POST',headers:{'content-type':type},body:bytes}).formData();const file=[...form.values()].find(v=>v instanceof Blob);if(file){fileBytes=Buffer.from(await file.arrayBuffer());type=file.type}}lastStorageUpload={path,type,size:fileBytes.length,header:fileBytes.subarray(0,12).toString('hex')};return send(200,{Key:'product-images/'+path})}
 if(url.pathname==='/storage/v1/object/product-images'&&req.method==='DELETE'){for(const path of body.prefixes||[])objects.delete(path);return send(200,[]);}
 const name=url.pathname.split('/').pop();if(!['categories','products'].includes(name))return send(404,{message:'missing mock route '+url.pathname});
 if(req.method==='GET'&&isAuthenticated(req)){adminCounts[name]++;const read={name,start:Date.now()};adminReads.push(read);if(adminDelayMs)await new Promise(resolve=>setTimeout(resolve,adminDelayMs));read.end=Date.now();if(adminFailure===name)return send(503,{message:'simulated admin database failure'})}

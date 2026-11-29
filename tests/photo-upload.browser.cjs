@@ -1,0 +1,47 @@
+// Isolated browser tests only: fake authentication, database, and Storage.
+const assert=require('node:assert/strict');
+const {readFile}=require('node:fs/promises');
+const {chromium}=require('playwright');
+(async()=>{
+ const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3002';
+ assert.ok(['localhost','127.0.0.1'].includes(new URL(base).hostname),'Local test server only');
+ const browser=await chromium.launch(process.env.TEST_CHROMIUM_PATH?{headless:true,executablePath:process.env.TEST_CHROMIUM_PATH,args:['--no-sandbox']}:{headless:true});
+ try{
+  const page=await browser.newPage();
+  await page.goto(base+'/admin/login');await page.locator('[name=email]').fill('admin@example.test');await page.locator('[name=password]').fill('local-test-password');await page.getByRole('button',{name:'Sign in'}).click();await page.waitForURL('**/admin');
+  await page.goto(base+'/admin/products/new');await page.locator('[name=title]').fill('Photo Edge Test');await page.locator('[name=slug]').fill('photo-edge-test');await page.locator('textarea[name=description]').fill('Keep this description');
+  const input=page.locator('[name=image_file]'),camera=page.locator('[name=camera_file]');
+  const reset=async()=>{await page.getByRole('button',{name:'Clear selected photo'}).click();assert.equal(await page.getByRole('button',{name:'Save product'}).isEnabled(),true)};
+  const file=async()=>input.evaluate(el=>({name:el.files[0]?.name,type:el.files[0]?.type,size:el.files[0]?.size}));
+  const image=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=64;c.height=48;c.getContext('2d').fillRect(0,0,20,20);return c.toDataURL('image/png').split(',')[1]}),'base64');
+  const png={name:'photo.png',mimeType:'image/png',buffer:image};
+  const webp=await readFile('public/products/dell-5300.webp');
+  await input.setInputFiles({name:'existing.webp',mimeType:'image/webp',buffer:webp});await page.getByText(/Image ready: WebP/).waitFor();assert.deepEqual(await file(),{name:'existing.webp',type:'image/webp',size:webp.length});await reset();
+  await input.setInputFiles({name:'not-image.txt',mimeType:'text/plain',buffer:Buffer.from('x')});await page.getByText(/Please choose an image file/).waitFor();assert.equal(await page.getByRole('button',{name:'Save product'}).isDisabled(),true);await reset();
+  await input.evaluate(el=>{const dt=new DataTransfer();dt.items.add(new File([new Uint8Array(30*1024*1024+1)],'huge.jpg',{type:'image/jpeg'}));el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}))});await page.getByText(/no larger than 30 MB/).waitFor();await reset();
+  await page.evaluate(()=>{window.oldWidth=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'naturalWidth');window.oldHeight=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'naturalHeight');Object.defineProperty(HTMLImageElement.prototype,'naturalWidth',{configurable:true,get:()=>10000});Object.defineProperty(HTMLImageElement.prototype,'naturalHeight',{configurable:true,get:()=>10000})});
+  await input.setInputFiles(png);await page.getByText(/too many pixels/).waitFor();await reset();await page.evaluate(()=>{Object.defineProperty(HTMLImageElement.prototype,'naturalWidth',window.oldWidth);Object.defineProperty(HTMLImageElement.prototype,'naturalHeight',window.oldHeight)});
+  await page.evaluate(()=>{window.oldContext=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(){return null}});await input.setInputFiles(png);await page.getByText(/Image processing is unavailable/).waitFor();await reset();await page.evaluate(()=>{HTMLCanvasElement.prototype.getContext=window.oldContext});
+  await page.evaluate(()=>{window.oldBlob=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb){cb(null)}});await input.setInputFiles(png);await page.getByText(/could not prepare the image/).waitFor();assert.equal(await input.evaluate(el=>el.files.length),0);await reset();await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.oldBlob});
+  await page.evaluate(()=>{window.oldBlob=HTMLCanvasElement.prototype.toBlob;window.photoAttempts=0;HTMLCanvasElement.prototype.toBlob=function(cb,type,quality){window.photoAttempts++;if(window.photoAttempts<3)return cb(new Blob([new Uint8Array(2*1024*1024+1)],{type:'image/webp'}));return window.oldBlob.call(this,cb,type,quality)}});await input.setInputFiles(png);await page.getByText(/Image ready: WebP/).waitFor();assert.equal(await page.evaluate(()=>window.photoAttempts),3);assert.equal(await input.evaluate(async el=>(await createImageBitmap(el.files[0])).width),36);await reset();
+  await page.evaluate(()=>{window.photoAttempts=0;HTMLCanvasElement.prototype.toBlob=function(cb){window.photoAttempts++;cb(new Blob([new Uint8Array(2*1024*1024+1)],{type:'image/webp'}))}});await input.setInputFiles(png);await page.getByText(/could not be reduced below 2 MB/).waitFor();assert.equal(await page.evaluate(()=>window.photoAttempts),8);await reset();await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.oldBlob});
+  await input.setInputFiles(png);await page.getByText(/Image ready: WebP/).waitFor();assert.equal(await input.evaluate(async el=>{const b=await createImageBitmap(el.files[0]),c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);return c.getContext('2d').getImageData(30,30,1,1).data[3]}),0);await reset();
+  await page.evaluate(()=>{window.oldDataTransfer=window.DataTransfer;window.DataTransfer=function(){throw Error('not supported')}});await input.setInputFiles(png);await page.getByText(/cannot attach the prepared image/).waitFor();await reset();await page.evaluate(()=>{window.DataTransfer=window.oldDataTransfer});
+  console.log('PASS optimized WebP preservation, invalid type, 30 MB and pixel limits, encoding and attachment failures');
+  // Delay the first selection and replace it; only the most recent one may be attached.
+  await page.evaluate(()=>{window.oldBlob=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb,type,quality){return window.oldBlob.call(this,blob=>setTimeout(()=>cb(blob),700),type,quality)}});
+  await input.setInputFiles(png);await page.getByText(/Preparing photo for upload/).waitFor();await camera.setInputFiles({name:'newest.webp',mimeType:'image/webp',buffer:webp});await page.getByText(/Camera photo ready: WebP/).waitFor();await page.waitForTimeout(900);assert.equal(await input.evaluate(el=>el.files.length),0);assert.equal(await camera.evaluate(el=>el.files[0].name),'newest.webp');assert.match(await page.locator('.photo-help').innerText(),/Camera photo ready/);await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.oldBlob});await reset();
+  console.log('PASS latest selection wins over delayed processing');
+  // Simulate a Storage outage, then verify retry with the PNG fallback really sends PNG bytes.
+  const mock=page.request;await mock.post('http://127.0.0.1:4001/_qa/storage-failure',{data:{enabled:true}});
+  await input.setInputFiles(png);await page.getByText(/Image ready: WebP/).waitFor();await page.getByRole('button',{name:'Save product'}).click();await page.getByRole('alert').filter({hasText:'photo could not be uploaded'}).waitFor();assert.equal(await page.locator('[name=title]').inputValue(),'Photo Edge Test');assert.equal(await page.locator('textarea[name=description]').inputValue(),'Keep this description');
+  await mock.post('http://127.0.0.1:4001/_qa/storage-failure',{data:{enabled:false}});
+  await page.evaluate(()=>{window.oldBlob=HTMLCanvasElement.prototype.toBlob;HTMLCanvasElement.prototype.toBlob=function(cb){return window.oldBlob.call(this,cb,'image/png')}});
+  await input.setInputFiles(png);await page.getByText(/optimized PNG/).waitFor();await page.getByRole('button',{name:'Save product'}).click();await page.waitForURL('**/admin/products');let uploaded=await (await mock.get('http://127.0.0.1:4001/_qa/last-storage-upload')).json();assert.match(uploaded.path,/\.png$/);assert.equal(uploaded.type,'image/png');assert.match(uploaded.header,/^89504e470d0a1a0a/);
+  // Editing with a new gallery JPEG sends a WebP object, without relying on a camera.
+  await page.getByText('Photo Edge Test',{exact:true}).click();await page.locator('[name=image_url]').fill(''); // The mock uses HTTP, unlike real Storage.
+  const jpeg=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=80;c.getContext('2d').fillRect(0,0,80,80);return c.toDataURL('image/jpeg').split(',')[1]}),'base64');
+  await page.evaluate(()=>{HTMLCanvasElement.prototype.toBlob=window.oldBlob});await input.setInputFiles({name:'gallery.jpg',mimeType:'image/jpeg',buffer:jpeg});await page.getByText(/Image ready: WebP/).waitFor();await page.getByRole('button',{name:'Save product'}).click();await page.waitForURL('**/admin/products');uploaded=await (await mock.get('http://127.0.0.1:4001/_qa/last-storage-upload')).json();assert.match(uploaded.path,/\.webp$/);assert.equal(uploaded.type,'image/webp');assert.match(uploaded.header,/^52494646.{8}57454250$/);
+  console.log('PASS Storage failure recovery, preserved form, PNG fallback upload and JPEG-to-WebP gallery upload');
+ }finally{await browser.close()}
+})().catch(e=>{console.error('::error title=Photo upload browser test failed::'+String(e.stack||e).replace(/\r?\n/g,' ').slice(0,1800));process.exitCode=1});

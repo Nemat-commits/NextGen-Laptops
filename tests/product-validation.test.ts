@@ -18,4 +18,9 @@ assert.ok(validateProduct(form({image_url:'http://unsafe.test/image.jpg'})).erro
 assert.ok(validateProduct(form({image_source:'https://u:p@example.com/a'})).errors.image_source);
 assert.deepEqual(validateProduct(form({image_url:'/products/dell-5300.webp',image_source:'https://example.com/a'})).errors,{});
 const f=form({});f.set('image_file',new File(['image'],'file.png',{type:'image/png'}));f.set('camera_file',new File(['image'],'camera.jpg',{type:'image/jpeg'}));assert.ok(validateProduct(f).errors.image_file);
+for(const key of ['image_file','camera_file']){
+ for(const type of ['image/webp','image/png','image/jpeg']){const accepted=form({});accepted.set(key,new File([new Uint8Array(2*1024*1024)],'image',{type}));assert.equal(validateProduct(accepted).errors.image_file,undefined,`${key} ${type} at size limit`)}
+ const oversized=form({});oversized.set(key,new File([new Uint8Array(2*1024*1024+1)],'large.webp',{type:'image/webp'}));assert.ok(validateProduct(oversized).errors.image_file,`${key} above limit`);
+ const invalid=form({});invalid.set(key,new File(['bad'],'bad.gif',{type:'image/gif'}));assert.ok(validateProduct(invalid).errors.image_file,`${key} unsupported type`);
+}
 console.log('Product validation checks passed');
