@@ -325,3 +325,7 @@ a.social-item:hover{border-color:#49a9d6;color:#006fa9}
  .brand-menu--mobile .brand-menu-toggle{width:100%;justify-content:space-between;padding:12px 10px;border-radius:5px;color:#273b51;font-size:14px;font-weight:600}
  .brand-menu--mobile .brand-menu-list{position:static;max-height:none;box-shadow:none;border:0;padding:0 0 4px 14px}
 }
+
+/* Keep the return link clearly separated from related suggestions below. */
+.detail-home + .related-section{margin-top:55px}
+@media(max-width:680px){.detail-home + .related-section{margin-top:40px}}
