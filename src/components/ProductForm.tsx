@@ -1,6 +1,6 @@
 'use client';
-import {useActionState,useEffect,useState} from 'react';
-import PhotoInputs from './PhotoInputs';
+import {useActionState,useCallback,useEffect,useState} from 'react';
+import ProductPhotoEditor from './ProductPhotoEditor';
 import type {Category,Product} from '@/lib/inventory';
 import {initialProductFormState,type ProductValues,type ProductField} from '@/lib/product-validation';
 import {saveProduct} from '@/app/admin/actions';
@@ -13,6 +13,7 @@ function initialValues(p?:Product):ProductValues{return {
 export default function ProductForm({product:p,categories}:{product?:Product,categories:Category[]}){
  const [values,setValues]=useState(()=>({...initialValues(p),category_id:p?.category_id??categories[0]?.id??''}));
  const [photoBusy,setPhotoBusy]=useState(false),[photoProblem,setPhotoProblem]=useState(false),[photoKey,setPhotoKey]=useState(0);
+ const photoStatus=useCallback((busy:boolean,error:boolean)=>{setPhotoBusy(busy);setPhotoProblem(error)},[]);
  const [state,action,pending]=useActionState(saveProduct,initialProductFormState);
  useEffect(()=>{if(state.message){setPhotoKey(n=>n+1);setPhotoBusy(false);setPhotoProblem(false)}},[state]);
  const set=(key:Exclude<keyof ProductValues,'is_published'|'is_featured'>,value:string)=>setValues(current=>({...current,[key]:key==='slug'?value.toLowerCase():value}));
@@ -32,9 +33,8 @@ export default function ProductForm({product:p,categories}:{product?:Product,cat
   <label>Availability<select name="stock_status" value={values.stock_status} onChange={event=>set('stock_status',event.target.value)} {...attrs('stock_status')}><option value="automatic">Automatic from quantity</option><option value="unconfirmed">Unconfirmed</option></select><small>{values.stock_status==='unconfirmed'?'Availability will remain unconfirmed.':Number(values.quantity)>0?'In stock (quantity above zero).':'Out of stock (quantity is zero).'}</small>{fieldError('stock_status')}</label>
   {input('condition','Condition')}
   <label className="wide">Description<textarea name="description" rows={5} value={values.description} onChange={event=>set('description',event.target.value)} {...attrs('description')}/>{fieldError('description')}</label>
-  {input('image_url','Image URL (HTTPS or an existing /products/ asset)','text',true)}
   {input('image_source','Manufacturer image source URL (HTTPS)','url',true)}
-  <PhotoInputs key={photoKey} onBusyChange={setPhotoBusy} onErrorChange={setPhotoProblem}/>{error('image_file')&&<div className="wide field-error" role="alert">{error('image_file')}</div>}
+  <ProductPhotoEditor resetCount={photoKey} urls={[p?.image_url,...(p?.gallery_urls||[])].filter((url):url is string=>!!url)} onStatusChange={photoStatus}/>{error('image_file')&&<div className="wide field-error" role="alert">{error('image_file')}</div>}
   <label className="check wide"><input type="checkbox" name="is_featured" checked={values.is_featured} onChange={event=>setValues(current=>({...current,is_featured:event.target.checked}))}/> Feature on homepage (visible once published)</label>
   <label className="check wide"><input type="checkbox" name="is_published" checked={values.is_published} onChange={event=>setValues(current=>({...current,is_published:event.target.checked}))}/> Published in storefront</label>
   <div className="wide"><button className="primary-button" disabled={photoBusy||photoProblem||pending}>{photoBusy?'Preparing photo…':pending?'Saving…':'Save product →'}</button></div>

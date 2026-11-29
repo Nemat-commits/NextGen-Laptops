@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 
-const maxUploadSize=2*1024*1024;
+const maxUploadSize=1024*1024;
 const maxSourceSize=30*1024*1024;
 const maxDimension=2000;
 const maxPixels=60_000_000;
@@ -33,11 +33,11 @@ async function preparePhoto(file:File):Promise<{file:File,fallback:boolean}> {
    }
    scale*=0.75;
   }
-  throw new Error('This image could not be reduced below 2 MB. Please resize it first.');
+  throw new Error('This image could not be reduced below 1 MB. Please resize it first.');
  } finally {URL.revokeObjectURL(url)}
 }
 
-export default function PhotoInputs({onBusyChange,onErrorChange}:{onBusyChange:(busy:boolean)=>void;onErrorChange:(error:boolean)=>void}) {
+export default function PhotoInputs({slot,onBusyChange,onErrorChange,onHasPhoto}:{slot:number;onBusyChange:(busy:boolean)=>void;onErrorChange:(error:boolean)=>void;onHasPhoto:(selected:boolean)=>void}) {
  const gallery=useRef<HTMLInputElement>(null),camera=useRef<HTMLInputElement>(null),sequence=useRef(0);
  const [preview,setPreview]=useState(''),[message,setMessage]=useState('');
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview]);
@@ -45,7 +45,7 @@ export default function PhotoInputs({onBusyChange,onErrorChange}:{onBusyChange:(
  const show=(file:File|null)=>setPreview(file?URL.createObjectURL(file):'');
  const select=async(input:HTMLInputElement,other:HTMLInputElement|null,source:'camera'|'file')=>{
   const file=input.files?.[0],current=++sequence.current;
-  if(other)other.value='';show(null);setMessage('');onErrorChange(false);
+  if(other)other.value='';show(null);onHasPhoto(false);setMessage('');onErrorChange(false);
   if(!file){onBusyChange(false);return}
   onBusyChange(true);setMessage('Preparing photo for upload…');
   try {
@@ -56,17 +56,17 @@ export default function PhotoInputs({onBusyChange,onErrorChange}:{onBusyChange:(
     catch{throw new Error('This browser cannot attach the prepared image. Try another browser.')}
     if(!input.files?.length||input.files[0].type!==result.file.type)throw new Error('This browser cannot attach the prepared image. Try another browser.');
    }
-   show(result.file);setMessage(`${source==='camera'?'Camera photo':'Image'} ready: ${result.fallback?'optimized PNG (WebP encoding not supported by this browser)':'WebP'} · ${(result.file.size/1024/1024).toFixed(2)} MB`);
+   show(result.file);onHasPhoto(true);setMessage(`${source==='camera'?'Camera photo':'Image'} ready: ${result.fallback?'optimized PNG (WebP encoding not supported by this browser)':'WebP'} · ${(result.file.size/1024/1024).toFixed(2)} MB`);
   } catch(error) {
    if(current!==sequence.current)return;
    input.value='';onErrorChange(true);setMessage(error instanceof Error?error.message:'Could not prepare this photo. Try another image or browser.');
   } finally {if(current===sequence.current)onBusyChange(false)}
  };
  return <div className="wide">
-  <label>Choose an image (up to 30 MB)<input ref={gallery} name="image_file" type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>{void select(event.currentTarget,camera.current,'file')}}/></label>
-  <label>Or take a photo with your camera<input ref={camera} name="camera_file" type="file" accept="image/*" capture="environment" onChange={event=>{void select(event.currentTarget,gallery.current,'camera')}}/></label>
-  <p className="photo-help" aria-live="polite">{message||'Photos are resized and converted to WebP on your device before upload (up to 2 MB). If your browser cannot encode WebP, an optimized PNG is used instead.'}</p>
+  <label>Choose an image (up to 30 MB)<input ref={gallery} name={slot===0?'image_file':`image_file_${slot}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>{void select(event.currentTarget,camera.current,'file')}}/></label>
+  <label>Or take a photo with your camera<input ref={camera} name={slot===0?'camera_file':`camera_file_${slot}`} type="file" accept="image/*" capture="environment" onChange={event=>{void select(event.currentTarget,gallery.current,'camera')}}/></label>
+  <p className="photo-help" aria-live="polite">{message||'Photos are resized and converted to WebP on your device before upload (up to 1 MB). If your browser cannot encode WebP, an optimized PNG is used instead.'}</p>
   {preview&&<img className="photo-preview" src={preview} alt="Selected product photo preview"/>}
-  {(preview||message)&&<button type="button" className="clear-photo" onClick={()=>{++sequence.current;if(gallery.current)gallery.current.value='';if(camera.current)camera.current.value='';show(null);setMessage('');onErrorChange(false);onBusyChange(false)}}>Clear selected photo</button>}
+  {(preview||message)&&<button type="button" className="clear-photo" onClick={()=>{++sequence.current;if(gallery.current)gallery.current.value='';if(camera.current)camera.current.value='';show(null);onHasPhoto(false);setMessage('');onErrorChange(false);onBusyChange(false)}}>Clear selected photo</button>}
  </div>;
 }

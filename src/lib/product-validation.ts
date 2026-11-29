@@ -21,14 +21,26 @@ export function validateProduct(form:FormData){
  if(values.quantity==='')errors.quantity='Enter the number of units available, or 0 if none.';
  if(!errors.price_pkr&&!errors.discount_price_pkr&&numbers.discount_price_pkr!==null&&(numbers.price_pkr===null||numbers.discount_price_pkr>=numbers.price_pkr))errors.discount_price_pkr='Enter an original price first; the discount price must be lower than it.';
  if(!statuses.includes(values.stock_status))errors.stock_status='Choose a valid availability status.';
- for(const [key,label] of [['image_url','Image URL'],['image_source','Manufacturer image source URL']] as const){
-  const value=values[key];if(!value)continue;
-  if(key==='image_url'&&/^\/products\/[a-z0-9-]+\.webp$/.test(value))continue;
-  try{const url=new URL(value);if(value.length>2048||url.protocol!=='https:'||url.username||url.password)throw Error()}catch{errors[key]=`${label} must be a valid HTTPS link${key==='image_url'?' or an existing /products/ image path':''}.`;}
- }
- const upload=form.get('image_file'),camera=form.get('camera_file');
- if(upload instanceof File&&upload.size&&camera instanceof File&&camera.size)errors.image_file='Choose either a file or a camera photo, not both.';
- const file=camera instanceof File&&camera.size?camera:upload instanceof File&&upload.size?upload:null;
- if(file&&(file.size>2*1024*1024||!['image/webp','image/jpeg','image/png'].includes(file.type)))errors.image_file='Choose a JPEG, PNG or WebP image no larger than 2 MB.';
- return {values,numbers,errors,file};
+ const validImageUrl=(value:string)=>{
+  if(/^\/products\/[a-z0-9-]+\.webp$/.test(value))return true;
+  try{const url=new URL(value);return value.length<=2048&&url.protocol==='https:'&&!url.username&&!url.password}catch{return false}
+ };
+ if(values.image_source){try{const url=new URL(values.image_source);if(values.image_source.length>2048||url.protocol!=='https:'||url.username||url.password)throw Error()}catch{errors.image_source='Manufacturer image source URL must be a valid HTTPS link.'}}
+ const galleryForm=form.has('photo_order');
+ const order=galleryForm?String(form.get('photo_order')||'').split(',').map(Number):[0];
+ if(galleryForm&&(order.length!==3||new Set(order).size!==3||order.some(n=>!Number.isInteger(n)||n<0||n>2)))errors.image_file='Invalid photo order. Refresh and try again.';
+ const photos=order.filter(n=>Number.isInteger(n)&&n>=0&&n<=2).map(slot=>{
+  const suffix=slot===0?'':`_${slot}`;
+  const url=text('image_url'+suffix);
+  if(url&&!validImageUrl(url))errors.image_file='Each photo URL must be a valid HTTPS link or an existing /products/ image path.';
+  const upload=form.get('image_file'+suffix),camera=form.get('camera_file'+suffix);
+  if(upload instanceof File&&upload.size&&camera instanceof File&&camera.size)errors.image_file='Choose either a file or a camera photo for each slot, not both.';
+  const file=camera instanceof File&&camera.size?camera:upload instanceof File&&upload.size?upload:null;
+  const limit=(galleryForm?1:2)*1024*1024;
+  if(file&&(file.size>limit||!['image/webp','image/jpeg','image/png'].includes(file.type)))errors.image_file=`Choose a JPEG, PNG or WebP image no larger than ${galleryForm?1:2} MB.`;
+  return {url,file};
+ }).filter(photo=>photo.url||photo.file);
+ if(!galleryForm&&values.image_url&&!validImageUrl(values.image_url))errors.image_url='Image URL must be a valid HTTPS link or an existing /products/ image path.';
+ const file=photos[0]?.file||null;
+ return {values,numbers,errors,file,photos,galleryForm};
 }

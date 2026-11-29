@@ -1,6 +1,6 @@
 import {notFound} from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import ProductGallery from '@/components/ProductGallery';
 import {ArrowLeft,ArrowRight,ArrowUpRight,MessageCircle} from 'lucide-react';
 import type {Metadata} from 'next';
 import ProductCard from '@/components/ProductCard';
@@ -31,7 +31,7 @@ export default async function ProductPage({params}:{params:Promise<{slug:string}
  return <main className="wrap detail">
   {!demo&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(productStructuredData(p)).replace(/</g,'\\u003c')}}/>}
   <Link href="/shop" className="back"><ArrowLeft size={16}/> Back to collection</Link>
-  <div className="detail-layout"><div className="detail-image"><Image src={p.image_url||'/laptop-placeholder.svg'} alt={p.image_url?p.title:'Product photo pending'} fill sizes="(max-width:800px) 100vw, 50vw" unoptimized={!!p.image_url}/></div>
+  <div className="detail-layout"><ProductGallery title={p.title} cover={p.image_url} extras={p.gallery_urls}/>
    <div className="detail-copy"><div className="eyebrow">{[p.brand?.trim(),categories.find(c=>c.id===p.category_id)?.name||'PRODUCT'].filter(Boolean).join(' / ')}</div><h1>{p.title}</h1>{summary&&<p className="detail-sub">{summary}</p>}<div className="detail-price"><ProductPrice original={p.price_pkr} discount={p.discount_price_pkr}/></div><p className="stock">{p.stock_status==='unconfirmed'?'Availability to be confirmed':p.stock_status.replaceAll('_',' ')}</p>{p.description?.trim()&&<p className="description">{p.description}</p>}
     {wa?<a className="primary-button" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello, I'm interested in ${message}. Please share price and availability.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18}/> Enquire on WhatsApp <ArrowUpRight size={17}/></a>:<p className="notice-inline">Contact the shop to confirm price and availability.</p>}
    </div></div>
