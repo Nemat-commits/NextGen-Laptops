@@ -369,3 +369,20 @@ a.social-item:hover{border-color:#49a9d6;color:#006fa9}
 
 /* Keep the nearby links recognizable without repeated arrow icons. */
 .visit-contact>a:hover,.local-store-links a:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* Brand cards keep a text fallback when a published brand has no logo yet. */
+.brand-links a{min-width:0;min-height:156px}
+.brand-links .brand-card-number{font-size:10px;color:#96a4b3}
+.brand-card-mark{width:100%;min-height:66px;display:flex;align-items:center;justify-content:center}
+.brand-card-mark img{display:block;width:auto;height:auto;max-width:110px;max-height:56px;object-fit:contain}
+.brand-links .brand-card-fallback{text-align:center;color:#23364b;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+.brand-card-bottom{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;min-height:20px}
+.brand-links .brand-card-bottom strong{font-size:11px;letter-spacing:.02em;font-weight:600;color:#63768a}
+.brand-card-bottom svg{margin-left:auto;flex:none}
+@media(max-width:680px){.brand-links{grid-template-columns:repeat(2,minmax(0,1fr))}.brand-links a{min-height:132px}.brand-card-mark{min-height:55px}.brand-card-mark img{max-width:86px;max-height:44px}.brand-links .brand-card-fallback{font-size:16px}.brand-links .brand-card-bottom strong{font-size:11px}}
+
+/* Compact brand marks in the footer; the name remains readable and clickable. */
+.site-footer .footer-brands{gap:10px}
+.site-footer .footer-brands a:not(.footer-logo){display:flex;align-items:center;gap:10px;font-size:12px;min-height:24px}
+.site-footer .footer-brand-mark{display:block;width:44px;height:24px;object-fit:contain;filter:brightness(0) invert(90%);flex:none}
+@media(max-width:680px){.site-footer .footer-brands a:not(.footer-logo){gap:6px;font-size:11px}.site-footer .footer-brand-mark{width:32px;height:22px}}
