@@ -1,5 +1,6 @@
 import type {Product} from './inventory';
 export const normalizeBrand=(value:string)=>value.trim().replace(/\s+/g,' ').toLocaleLowerCase('en');
+export const brandHref=(brand:string)=>'/shop?'+new URLSearchParams({brand}).toString();
 /** Brands are taken from published products; case and extra spaces do not create duplicates. */
 export function availableBrands(products:Product[]):string[]{
  const unique=new Map<string,string>();

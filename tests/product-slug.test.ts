@@ -4,4 +4,7 @@ assert.equal(productSlugBase('Dell Latitude 5300','i5 8th Gen','8','256'),'dell-
 assert.equal(productSlugBase('Café Pro & More','','',''),'cafe-pro-more');
 assert.equal(productSlugBase('💻','','',''),'product');
 assert.ok(productSlugBase('x '.repeat(200),'i5','8','256').length<=180);
+assert.match(productSlugBase('Long title '.repeat(30),'i5','16','512'),/-16gb-512gb$/);
+assert.equal(productSlugBase('Surface','i5','016','0256'),'surface-i5-16gb-256gb');
+assert.notEqual(productSlugBase('Surface','i5','8','256'),productSlugBase('Surface','i5','16','256'));
 console.log('Automatic product slug checks passed');

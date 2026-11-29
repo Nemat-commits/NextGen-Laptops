@@ -10,18 +10,18 @@ import {modelReference} from '@/lib/model-specs';
 import {relatedProducts} from '@/lib/related';
 import {manufacturerDetails} from '@/lib/manufacturer-details';
 import {productSpecs} from '@/lib/product-specs';
-import {productDescription,productPath,siteName} from '@/lib/seo';
+import {productDescription,productPath,productStructuredData,productTitle,siteName} from '@/lib/seo';
 
 // Render per request while sharing only the public catalogue data cache.
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{
  const {slug}=await params;const {products,error}=await catalog();if(error)return {title:'Product temporarily unavailable'};const p=products.find(x=>x.slug===slug);
  if(!p)return {title:'Product not found',robots:{index:false,follow:false}};
- const description=productDescription(p),url=productPath(p.slug);
- return {title:p.title,description,alternates:{canonical:url},openGraph:{type:'website',siteName,title:`${p.title} | NextGen Laptops`,description,url,images:[p.image_url||'/brand/nextgen-logo.webp']}};
+ const description=productDescription(p),url=productPath(p.slug),title=productTitle(p);
+ return {title,description,alternates:{canonical:url},openGraph:{type:'website',siteName,title:`${title} | NextGen Laptops`,description,url,images:[p.image_url||'/brand/nextgen-logo.webp']}};
 }
 export default async function ProductPage({params}:{params:Promise<{slug:string}>}){
- const {slug}=await params;const {products,categories,error}=await catalog();if(error)throw new Error('Catalog temporarily unavailable');const p=products.find(x=>x.slug===slug);if(!p)notFound();
+ const {slug}=await params;const {products,categories,demo,error}=await catalog();if(error)throw new Error('Catalog temporarily unavailable');const p=products.find(x=>x.slug===slug);if(!p)notFound();
  const reference=modelReference(p), manufacturerSpecs=manufacturerDetails(p), related=relatedProducts(p,products);
  const imageSource=p.image_source?.trim();
  const wa=(process.env.NEXT_PUBLIC_SHOP_WHATSAPP || '923215744034').replace(/\D/g,'');
@@ -29,6 +29,7 @@ export default async function ProductPage({params}:{params:Promise<{slug:string}
  const summary=[p.cpu?.trim(),p.ram_gb!=null?`${p.ram_gb} GB RAM`:null,p.storage_gb!=null?`${p.storage_gb} GB storage`:null].filter(Boolean).join(' · ');
  const message=[p.title,p.cpu,p.ram_gb?`${p.ram_gb} GB RAM`:null,p.storage_gb?`${p.storage_gb} GB storage`:null].filter(Boolean).join(', ');
  return <main className="wrap detail">
+  {!demo&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(productStructuredData(p)).replace(/</g,'\\u003c')}}/>}
   <Link href="/shop" className="back"><ArrowLeft size={16}/> Back to collection</Link>
   <div className="detail-layout"><div className="detail-image"><Image src={p.image_url||'/laptop-placeholder.svg'} alt={p.image_url?p.title:'Product photo pending'} fill sizes="(max-width:800px) 100vw, 50vw" unoptimized={!!p.image_url}/></div>
    <div className="detail-copy"><div className="eyebrow">{[p.brand?.trim(),categories.find(c=>c.id===p.category_id)?.name||'PRODUCT'].filter(Boolean).join(' / ')}</div><h1>{p.title}</h1>{summary&&<p className="detail-sub">{summary}</p>}<div className="detail-price"><ProductPrice original={p.price_pkr} discount={p.discount_price_pkr}/></div><p className="stock">{p.stock_status==='unconfirmed'?'Availability to be confirmed':p.stock_status.replaceAll('_',' ')}</p>{p.description?.trim()&&<p className="description">{p.description}</p>}
