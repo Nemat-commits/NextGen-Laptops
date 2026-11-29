@@ -329,3 +329,11 @@ a.social-item:hover{border-color:#49a9d6;color:#006fa9}
 /* Keep the return link clearly separated from related suggestions below. */
 .detail-home + .related-section{margin-top:55px}
 @media(max-width:680px){.detail-home + .related-section{margin-top:40px}}
+
+/* A quiet, solid return action and compact social icons in the footer. */
+.detail-home .outline-button{background:#1d3046;border-color:#1d3046;color:#fff}
+.detail-home .outline-button:hover{background:#304962;border-color:#304962;color:#fff}
+.footer-top .footer-brand .social-links{display:flex;gap:9px;margin-top:18px}
+.footer-top .footer-brand .social-links .social-item{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;min-width:42px;padding:0;border:1px solid #44556c;border-radius:6px;background:transparent;color:#dce8f4}
+.footer-top .footer-brand .social-links a.social-item:hover{background:#24364d;border-color:#8aa6bd;color:#fff}
+.footer-brand .social-links .social-item span{display:none}
