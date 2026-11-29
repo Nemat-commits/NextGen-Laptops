@@ -55,9 +55,9 @@ export async function saveProduct(_previous:ProductFormState,form:FormData):Prom
  const slugBase=productSlugBase(String(form.get('title')||''),String(form.get('cpu')||''),String(form.get('ram_gb')||''),String(form.get('storage_gb')||''));
  const makeSlug=()=>`${slugBase}-${crypto.randomUUID().slice(0,8)}`;
  if(automaticSlug)form.set('slug',makeSlug());
- const {values:v,numbers:n,errors,file}=validateProduct(form);
+ const {values:v,numbers:n,errors,photos,galleryForm}=validateProduct(form);
  if(Object.keys(errors).length)return failure('Please correct the highlighted fields. If you selected a photo, select it again before saving.',errors);
- const fail=(message:string,fieldErrors:ProductFormState['errors']={})=>failure(message+(file?' Please select the photo again before saving.':''),fieldErrors);
+ const fail=(message:string,fieldErrors:ProductFormState['errors']={})=>failure(message+(photos.some(photo=>photo.file)?' Please select the photos again before saving.':''),fieldErrors);
  if(id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(revision))return fail('This edit form is out of date. Copy any changes, then refresh the page before saving.');
  let oldSlug:string|undefined;
  if(id){
@@ -67,14 +67,18 @@ export async function saveProduct(_previous:ProductFormState,form:FormData):Prom
   if(data.revision!==revision)return fail('This product was changed by someone else. Copy your changes, refresh the page, and review the latest version before saving.');
   oldSlug=data.slug;
  }
- let image=v.image_url||null,uploadedPath:string|undefined;
- if(file){
-  const ext=file.type==='image/webp'?'webp':file.type==='image/png'?'png':'jpg';uploadedPath=`${crypto.randomUUID()}.${ext}`;
+ const uploadedPaths:string[]=[],images:string[]=[];
+ const cleanupUploads=async()=>{if(uploadedPaths.length){const cleanup=await db.storage.from('product-images').remove(uploadedPaths);if(cleanup.error)console.error('Could not clean up unused uploads')}};
+ for(const photo of photos){
+  if(!photo.file){images.push(photo.url);continue}
+  const file=photo.file,ext=file.type==='image/webp'?'webp':file.type==='image/png'?'png':'jpg';
+  const uploadedPath=`${crypto.randomUUID()}.${ext}`;
   const {error}=await db.storage.from('product-images').upload(uploadedPath,file,{contentType:file.type,upsert:false});
-  if(error)return fail('The photo could not be uploaded. Check your connection and try again; select the photo again.',{image_file:'Photo upload failed.'});
-  image=db.storage.from('product-images').getPublicUrl(uploadedPath).data.publicUrl;
+  if(error){await cleanupUploads();return fail('A photo could not be uploaded. Check your connection and try again.',{image_file:'Photo upload failed.'})}
+  uploadedPaths.push(uploadedPath);images.push(db.storage.from('product-images').getPublicUrl(uploadedPath).data.publicUrl);
  }
- const item={title:v.title,slug:v.slug,category_id:v.category_id,brand:v.brand,cpu:v.cpu,ram_gb:n.ram_gb,storage_gb:n.storage_gb,quantity:n.quantity??0,price_pkr:n.price_pkr,discount_price_pkr:n.discount_price_pkr,stock_status:v.stock_status==='unconfirmed'?'unconfirmed':(n.quantity===0?'out_of_stock':'in_stock'),is_published:v.is_published,is_featured:v.is_featured,description:v.description,condition:v.condition||null,image_url:image,image_source:v.image_source||null};
+ const image=images[0]||null;
+ const item={title:v.title,slug:v.slug,category_id:v.category_id,brand:v.brand,cpu:v.cpu,ram_gb:n.ram_gb,storage_gb:n.storage_gb,quantity:n.quantity??0,price_pkr:n.price_pkr,discount_price_pkr:n.discount_price_pkr,stock_status:v.stock_status==='unconfirmed'?'unconfirmed':(n.quantity===0?'out_of_stock':'in_stock'),is_published:v.is_published,is_featured:v.is_featured,description:v.description,condition:v.condition||null,image_url:image,image_source:v.image_source||null,...(galleryForm?{gallery_urls:images.slice(1)}:{})};
  let {data,error}=await (id?db.from('products').update(item).eq('id',id).eq('revision',revision):db.from('products').insert(item)).select('id');
  // The database remains the arbiter: retry a generated slug collision, including concurrent inserts.
  for(let attempt=0;automaticSlug&&error?.code==='23505'&&/slug/i.test(`${error.message||''} ${error.details||''}`)&&attempt<3;attempt++){
@@ -83,7 +87,7 @@ export async function saveProduct(_previous:ProductFormState,form:FormData):Prom
  if(error){
   // A database constraint error guarantees the write was rejected. Never remove
   // a file on an ambiguous network failure: the product might have been saved.
-  if(uploadedPath&&error.code?.startsWith('23')){const cleanup=await db.storage.from('product-images').remove([uploadedPath]);if(cleanup.error)console.error('Could not clean up rejected upload');}
+  if(error.code?.startsWith('23'))await cleanupUploads();
   const detail=`${error.message||''} ${error.details||''}`;
   if(error.code==='23505'&&/products_unique_configuration/i.test(detail))return fail('This product configuration already exists. Edit the existing listing and update its quantity instead.',{title:'This name, processor, RAM and storage combination is already listed.'});
   if(error.code==='23505'&&/slug/i.test(detail))return fail('This URL slug is already used by another product. Choose a different slug.',{slug:'This URL slug is already in use.'});
@@ -92,7 +96,7 @@ export async function saveProduct(_previous:ProductFormState,form:FormData):Prom
   if(error.code==='23514'||error.code==='22003'||error.code==='22P02')return fail('Some values could not be saved. Check the price, quantity and specifications and try again.');
   return fail('The product could not be confirmed as saved. Check the product list before retrying; if you selected a photo, select it again.');
  }
- if(!data?.length){if(uploadedPath){const cleanup=await db.storage.from('product-images').remove([uploadedPath]);if(cleanup.error)console.error('Could not clean up unused upload')}return fail('This product was changed or removed while you were editing. Copy your changes, then refresh the product list before retrying.')}
+ if(!data?.length){await cleanupUploads();return fail('This product was changed or removed while you were editing. Copy your changes, then refresh the product list before retrying.')}
  invalidatePublicCatalog();revalidatePath('/laptops/'+v.slug);if(oldSlug&&oldSlug!==v.slug)revalidatePath('/laptops/'+oldSlug);redirect('/admin/products');
 }
 export async function deleteProduct(form:FormData){
