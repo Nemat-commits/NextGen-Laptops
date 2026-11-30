@@ -55,22 +55,23 @@ export async function saveProduct(_previous:ProductFormState,form:FormData):Prom
  const slugBase=productSlugBase(String(form.get('title')||''),String(form.get('cpu')||''),String(form.get('ram_gb')||''),String(form.get('storage_gb')||''));
  const makeSlug=()=>`${slugBase}-${crypto.randomUUID().slice(0,8)}`;
  if(automaticSlug)form.set('slug',makeSlug());
- const {values:v,numbers:n,errors,photos,galleryForm}=validateProduct(form);
+ const {values:v,numbers:n,errors,photos,galleryForm,indexForm}=validateProduct(form);
  if(Object.keys(errors).length)return failure('Please correct the highlighted fields. If you selected a photo, select it again before saving.',errors);
  const fail=(message:string,fieldErrors:ProductFormState['errors']={})=>failure(message+(photos.some(photo=>photo.file)?' Please select the photos again before saving.':''),fieldErrors);
  if(id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(revision))return fail('This edit form is out of date. Copy any changes, then refresh the page before saving.');
- let oldSlug:string|undefined;
+ let oldSlug:string|undefined,existingImages:string[]=[];
  if(id){
-  const {data,error}=await db.from('products').select('id,slug,revision').eq('id',id).maybeSingle();
+  const {data,error}=await db.from('products').select('id,slug,revision,image_url,gallery_urls').eq('id',id).maybeSingle();
   if(error)return fail('Could not load the product. Please try again.');
   if(!data)return fail('This product no longer exists. Return to Products and refresh the list.');
   if(data.revision!==revision)return fail('This product was changed by someone else. Copy your changes, refresh the page, and review the latest version before saving.');
-  oldSlug=data.slug;
+  oldSlug=data.slug;existingImages=[data.image_url,...(data.gallery_urls||[])].filter((url):url is string=>typeof url==='string'&&!!url);
  }
+ if(indexForm&&photos.some(photo=>photo.existingIndex!==null&&!existingImages[photo.existingIndex]))return fail('The product photos changed. Refresh the page before saving.',{image_file:'Photo selection is no longer valid.'});
  const uploadedPaths:string[]=[],images:string[]=[];
  const cleanupUploads=async()=>{if(uploadedPaths.length){const cleanup=await db.storage.from('product-images').remove(uploadedPaths);if(cleanup.error)console.error('Could not clean up unused uploads')}};
  for(const photo of photos){
-  if(!photo.file){images.push(photo.url);continue}
+  if(!photo.file){images.push(indexForm?existingImages[photo.existingIndex!]:photo.url);continue}
   const file=photo.file,ext=file.type==='image/webp'?'webp':file.type==='image/png'?'png':'jpg';
   const uploadedPath=`${crypto.randomUUID()}.${ext}`;
   const {error}=await db.storage.from('product-images').upload(uploadedPath,file,{contentType:file.type,upsert:false});
@@ -78,7 +79,7 @@ export async function saveProduct(_previous:ProductFormState,form:FormData):Prom
   uploadedPaths.push(uploadedPath);images.push(db.storage.from('product-images').getPublicUrl(uploadedPath).data.publicUrl);
  }
  const image=images[0]||null;
- const item={title:v.title,slug:v.slug,category_id:v.category_id,brand:v.brand,cpu:v.cpu,ram_gb:n.ram_gb,storage_gb:n.storage_gb,quantity:n.quantity??0,price_pkr:n.price_pkr,discount_price_pkr:n.discount_price_pkr,stock_status:v.stock_status==='unconfirmed'?'unconfirmed':(n.quantity===0?'out_of_stock':'in_stock'),is_published:v.is_published,is_featured:v.is_featured,description:v.description,condition:v.condition||null,image_url:image,image_source:v.image_source||null,...(galleryForm?{gallery_urls:images.slice(1)}:{})};
+ const item={title:v.title,slug:v.slug,category_id:v.category_id,brand:v.brand,cpu:v.cpu,ram_gb:n.ram_gb,storage_gb:n.storage_gb,quantity:n.quantity??0,price_pkr:n.price_pkr,discount_price_pkr:n.discount_price_pkr,stock_status:v.stock_status==='unconfirmed'?'unconfirmed':(n.quantity===0?'out_of_stock':'in_stock'),is_published:v.is_published,is_featured:v.is_featured,description:v.description,condition:v.condition||null,image_url:image,...(form.has('image_source')?{image_source:v.image_source||null}:!id?{image_source:null}:{}),...(galleryForm?{gallery_urls:images.slice(1)}:{})};
  let {data,error}=await (id?db.from('products').update(item).eq('id',id).eq('revision',revision):db.from('products').insert(item)).select('id');
  // The database remains the arbiter: retry a generated slug collision, including concurrent inserts.
  for(let attempt=0;automaticSlug&&error?.code==='23505'&&/slug/i.test(`${error.message||''} ${error.details||''}`)&&attempt<3;attempt++){
