@@ -18,7 +18,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
  const {slug}=await params;const {products,error}=await catalog();if(error)return {title:'Product temporarily unavailable'};const p=products.find(x=>x.slug===slug);
  if(!p)return {title:'Product not found',robots:{index:false,follow:false}};
  const description=productDescription(p),url=productPath(p.slug),title=productTitle(p);
- return {title,description,alternates:{canonical:url},openGraph:{type:'website',siteName,title:`${title} | NextGen Laptops`,description,url,images:[p.image_url||'/brand/nextgen-logo.webp']}};
+ return {title,description,alternates:{canonical:url},openGraph:{type:'website',siteName,title:`${title} | NextGen Laptops`,description,url,images:[p.image_url||'/laptop-placeholder.svg']}};
 }
 export default async function ProductPage({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const {products,categories,demo,error}=await catalog();if(error)throw new Error('Catalog temporarily unavailable');const p=products.find(x=>x.slug===slug);if(!p)notFound();

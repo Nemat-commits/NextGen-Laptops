@@ -9,6 +9,6 @@ const render=(p:Product)=>renderToStaticMarkup(<ProductCard product={p} categori
 const sale=render(product);
 assert.match(sale,/href="\/laptops\/example"/);assert.match(sale,/In stock/);assert.match(sale,/Core i5/);assert.match(sale,/8 GB RAM/);assert.match(sale,/<dt>Storage<\/dt><dd>256 GB<\/dd>/);assert.doesNotMatch(sale,/256 GB storage/i);assert.match(sale,/Rs\. 50,000/);assert.match(sale,/Rs\. 48,000/);assert.match(sale,/−4%/);assert.doesNotMatch(sale,/reference image/i);
 const unavailable=render({...product,stock_status:'out_of_stock',quantity:0,discount_price_pkr:null,cpu:'',ram_gb:null,storage_gb:null,image_url:null});
-assert.match(unavailable,/Out of stock/);assert.match(unavailable,/Product image not yet available/);assert.doesNotMatch(unavailable,/card-specs|discount-badge/);
+assert.match(unavailable,/Out of stock/);assert.match(unavailable,/laptop-placeholder/);assert.doesNotMatch(unavailable,/card-specs|discount-badge/);
 assert.match(render({...product,stock_status:'unconfirmed'}),/Availability unconfirmed/);
 console.log('Product card checks passed');
