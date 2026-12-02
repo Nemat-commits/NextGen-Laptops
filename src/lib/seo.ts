@@ -5,7 +5,7 @@ import {discountPercent} from './formatters';
 // This is the production domain configured as the Vercel primary domain.
 export const siteUrl='https://www.nextgenlaptopsatd.com';
 export const siteName='NextGen Laptops';
-export const siteDescription='Explore laptops at NextGen Laptops in Abbottabad. Browse Dell, HP and Lenovo, or talk to the shop on WhatsApp.';
+export const siteDescription='Explore Dell, HP and Lenovo laptops at NextGen Laptops in Abbottabad. Delivery across Pakistan; contact the shop for details.';
 export const productPath=(slug:string)=>`/laptops/${encodeURIComponent(slug)}`;
 
 const clean=(value:string|null|undefined)=>value?.trim().replace(/\s+/g,' ')||'';
@@ -19,7 +19,7 @@ const shorten=(text:string,limit:number)=>{
 export function productDescription(product:Product):string{
  const specs=[clean(product.cpu),product.ram_gb!=null?`${product.ram_gb} GB RAM`:null,product.storage_gb!=null?`${product.storage_gb} GB storage`:null].filter(Boolean).join(', ');
  const detail=clean(product.description);
- const text=`${clean(product.title)} at NextGen Laptops in Abbottabad, Pakistan.${specs?' '+specs+'.':''}${detail?' '+detail:''} Contact the shop for availability.`;
+ const text=`${clean(product.title)} price and specs at NextGen Laptops in Abbottabad, Pakistan.${specs?' '+specs+'.':''}${detail?' '+detail:''} Contact the shop for availability.`;
  return shorten(text,160);
 }
 
@@ -30,7 +30,10 @@ export function productLabel(product:Product):string{
  return [title,...specs].join(' | ');
 }
 
-export const productTitle=(product:Product)=>`${productLabel(product)} | Abbottabad`;
+export const productTitle=(product:Product)=>{
+ const label=productLabel(product),title=clean(product.title);
+ return `${title} price in Pakistan${label.length>title.length?label.slice(title.length):''}`;
+};
 
 export function productBreadcrumbs(product:Product){
  return {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
