@@ -31,6 +31,7 @@ jobs:
           node tests/photo-upload.browser.cjs
           node tests/product-gallery.browser.cjs
           node tests/hero-carousel.browser.cjs
+          node tests/collections.browser.cjs
   catalog-cache:
     if: contains(github.event.head_commit.message, '[run-isolated-qa]')
     runs-on: ubuntu-latest

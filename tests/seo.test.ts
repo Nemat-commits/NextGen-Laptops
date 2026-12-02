@@ -9,7 +9,7 @@ assert.ok(productDescription({...product,description:'x'.repeat(200)}).length<=1
 assert.ok(productDescription({...product,title:'x'.repeat(200)}).length<=160);
 assert.equal(productPath('laptop one'),'/laptops/laptop%20one');
 assert.equal(productLabel(product),'Dell Test | Core i5 | 8GB RAM | 256GB storage');
-assert.equal(productTitle(product),'Dell Test | Core i5 | 8GB RAM | 256GB storage | Abbottabad');
+assert.equal(productTitle(product),'Dell Test price in Pakistan | Core i5 | 8GB RAM | 256GB storage');
 assert.notEqual(productTitle(product),productTitle({...product,ram_gb:16}));
 const item=productStructuredData({...product,price_pkr:50000,discount_price_pkr:45000,stock_status:'in_stock',image_url:'/products/dell-5300.webp',gallery_urls:['/products/dell-5300.webp','/products/gallery.webp','javascript:alert(1)']});
 assert.equal(item.offers?.price,45000);assert.equal(item.offers?.availability,'https://schema.org/InStock');assert.equal(item.offers?.priceCurrency,'PKR');assert.deepEqual(item.image,[`${siteUrl}/products/dell-5300.webp`,`${siteUrl}/products/gallery.webp`]);
