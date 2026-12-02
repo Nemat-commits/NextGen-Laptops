@@ -400,3 +400,6 @@ a.social-item:hover{border-color:#49a9d6;color:#006fa9}
 .gallery-thumbnails{justify-content:center}
 .gallery-arrow:focus-visible{outline:3px solid #087dc5;outline-offset:3px}
 @media(max-width:680px){.gallery-arrow{width:40px;height:40px}.gallery-arrow--previous{left:9px}.gallery-arrow--next{right:9px}}
+
+/* Search-friendly, accessible product navigation and directory. */
+.product-breadcrumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#627487;font-size:12px;line-height:1.5;margin-bottom:14px}.product-breadcrumbs a{text-decoration:underline;text-underline-offset:3px}.product-local-note{color:#596b7c;font-size:13px;line-height:1.6;margin:18px 0}.catalog-directory{padding-bottom:52px}.catalog-directory details{border-top:1px solid var(--line);padding-top:20px}.catalog-directory summary{cursor:pointer;font-weight:700;color:#1d3046}.catalog-directory p{color:#596b7c;font-size:13px}.catalog-directory ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px 24px;padding-left:20px}.catalog-directory li{font-size:13px;line-height:1.5}.catalog-directory a{text-decoration:underline;text-underline-offset:3px}
