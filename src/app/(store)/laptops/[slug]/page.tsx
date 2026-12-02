@@ -10,7 +10,7 @@ import {modelReference} from '@/lib/model-specs';
 import {relatedProducts} from '@/lib/related';
 import {manufacturerDetails} from '@/lib/manufacturer-details';
 import {productSpecs} from '@/lib/product-specs';
-import {productDescription,productPath,productStructuredData,productTitle,siteName} from '@/lib/seo';
+import {productBreadcrumbs,productDescription,productPath,productStructuredData,productTitle,siteName} from '@/lib/seo';
 
 // Render per request while sharing only the public catalogue data cache.
 export const dynamic='force-dynamic';
@@ -30,9 +30,11 @@ export default async function ProductPage({params}:{params:Promise<{slug:string}
  const message=[p.title,p.cpu,p.ram_gb?`${p.ram_gb} GB RAM`:null,p.storage_gb?`${p.storage_gb} GB storage`:null].filter(Boolean).join(', ');
  return <main className="wrap detail">
   {!demo&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(productStructuredData(p)).replace(/</g,'\\u003c')}}/>}
+  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(productBreadcrumbs(p)).replace(/</g,'\\u003c')}}/>
+  <nav className="product-breadcrumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/shop">Shop</Link><span aria-hidden="true">/</span><span aria-current="page">{p.title}</span></nav>
   <Link href="/shop" className="back"><ArrowLeft size={16}/> Back to collection</Link>
   <div className="detail-layout"><ProductGallery key={p.id} title={p.title} cover={p.image_url} extras={p.gallery_urls}/>
-   <div className="detail-copy"><div className="eyebrow">{[p.brand?.trim(),categories.find(c=>c.id===p.category_id)?.name||'PRODUCT'].filter(Boolean).join(' / ')}</div><h1>{p.title}</h1>{summary&&<p className="detail-sub">{summary}</p>}<div className="detail-price"><ProductPrice original={p.price_pkr} discount={p.discount_price_pkr}/></div><p className="stock">{p.stock_status==='unconfirmed'?'Availability to be confirmed':p.stock_status.replaceAll('_',' ')}</p>{p.description?.trim()&&<p className="description">{p.description}</p>}
+   <div className="detail-copy"><div className="eyebrow">{[p.brand?.trim(),categories.find(c=>c.id===p.category_id)?.name||'PRODUCT'].filter(Boolean).join(' / ')}</div><h1>{p.title}</h1>{summary&&<p className="detail-sub">{summary}</p>}<div className="detail-price"><ProductPrice original={p.price_pkr} discount={p.discount_price_pkr}/></div><p className="stock">{p.stock_status==='unconfirmed'?'Availability to be confirmed':p.stock_status.replaceAll('_',' ')}</p>{p.description?.trim()&&<p className="description">{p.description}</p>}<p className="product-local-note">Available to enquire about at NextGen Laptops in Abbottabad, Pakistan. Contact the shop to confirm price, availability and configuration.</p>
     {wa?<a className="primary-button" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hello, I'm interested in ${message}. Please share price and availability.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18}/> Enquire on WhatsApp <ArrowUpRight size={17}/></a>:<p className="notice-inline">Contact the shop to confirm price and availability.</p>}
    </div></div>
   {specs.length>0&&<section className="spec-section" data-reveal><div><div className="eyebrow">THE DETAILS</div><h2>Specifications<span className="accent">.</span></h2><p>Details listed for this item. Ask the shop to confirm its exact configuration and condition.</p></div><dl>{specs.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>}
