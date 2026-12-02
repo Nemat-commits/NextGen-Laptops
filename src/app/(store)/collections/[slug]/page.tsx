@@ -16,7 +16,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const {slug}=await params;const {collection}=await collectionFor(slug);
  if(!collection)return {title:'Collection not found',robots:{index:false,follow:false}};
  const label=collection.definition.label;
- const title=`${label} prices in Pakistan`;
+ const title=collection.definition.kind==='generation'?`${label.replace(/laptops$/, 'laptop')} prices in Abbottabad & Pakistan`:`${label} prices in Pakistan`;
  const description=`Compare ${label} at NextGen Laptops in Abbottabad. View current configurations and prices; contact the shop about delivery across Pakistan.`;
  return {title,description,alternates:{canonical:collectionPath(slug)},openGraph:{title:`${title} | NextGen Laptops`,description,url:collectionPath(slug)}};
 }
